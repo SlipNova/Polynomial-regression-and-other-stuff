@@ -1,124 +1,224 @@
-
-#include <iostream>
-#include <string>
-#include <cmath>
-
+#include <bits/stdc++.h>
 using namespace std;
 
-class Matrix{
-    public:
-    double array[10][10];
-    int rows;
-    int columns;
-    
-    Matrix(int a,int b){
-        rows=a;
-        columns=b;
-        for(int i=0;i<10;i++){
-            for(int j=0;j<10;j++){
-                array[i][j]=0.000000f;
-            }
-        }
-    }
-   
-    void set(int a,int b,double val){
-        array[a-1][b-1]=val;
+template<typename T>
+class Matrix {
+private:
+    int R, C;
+    vector<T> a;
+
+public:
+    Matrix(int r = 0, int c = 0, T val = T())
+        : R(r), C(c), a(r * c, val) {}
+
+    int rows() const { return R; }
+    int cols() const { return C; }
+
+    T& operator()(int i, int j) {
+        return a[i * C + j];
     }
 
-    double get(int i,int j){
-        return array[i-1][j-1];
+    const T& operator()(int i, int j) const {
+        return a[i * C + j];
     }
 
-    void add(Matrix A,Matrix B){
-        for(int i=1;i<=A.rows;i++){
-            for(int j=1;j<=A.columns;j++){
-                double sum=A.get(i,j)+B.get(i,j);
-                array[i-1][j-1]=ceil(sum * 1000000) / 1000000.0;
-            }
-        }
+    static Matrix identity(int n) {
+        Matrix I(n, n);
+        for (int i = 0; i < n; i++) I(i, i) = 1;
+        return I;
     }
-    
-    void print(){
-        for(int i=0;i<rows;i++){
 
-            for(int j=0;j<columns;j++){
-                if(j!=columns-1){
-                    printf("%.3f  ",array[i][j]);
+    Matrix operator+(const Matrix& B) const {
+        assert(R == B.R && C == B.C);
+        Matrix res(R, C);
+        for (int i = 0; i < R * C; i++) res.a[i] = a[i] + B.a[i];
+        return res;
+    }
+
+    Matrix operator-(const Matrix& B) const {
+        assert(R == B.R && C == B.C);
+        Matrix res(R, C);
+        for (int i = 0; i < R * C; i++) res.a[i] = a[i] - B.a[i];
+        return res;
+    }
+
+    Matrix operator*(T k) const {
+        Matrix res(R, C);
+        for (int i = 0; i < R * C; i++) res.a[i] = a[i] * k;
+        return res;
+    }
+
+    Matrix operator/(T k) const {
+        Matrix res(R, C);
+        for (int i = 0; i < R * C; i++) res.a[i] = a[i] / k;
+        return res;
+    }
+
+    Matrix& operator+=(const Matrix& B) {
+        assert(R == B.R && C == B.C);
+        for (int i = 0; i < R * C; i++) a[i] += B.a[i];
+        return *this;
+    }
+
+    Matrix& operator-=(const Matrix& B) {
+        assert(R == B.R && C == B.C);
+        for (int i = 0; i < R * C; i++) a[i] -= B.a[i];
+        return *this;
+    }
+
+    Matrix& operator*=(T k) {
+        for (int i = 0; i < R * C; i++) a[i] *= k;
+        return *this;
+    }
+
+    Matrix& operator/=(T k) {
+        for (int i = 0; i < R * C; i++) a[i] /= k;
+        return *this;
+    }
+
+    Matrix operator*(const Matrix& B) const {
+        assert(C == B.R);
+        Matrix res(R, B.C, 0);
+        for (int i = 0; i < R; i++) {
+            for (int k = 0; k < C; k++) {
+                T cur = (*this)(i, k);
+                for (int j = 0; j < B.C; j++) {
+                    res(i, j) += cur * B(k, j);
                 }
-                else{
-                    printf("%.3f \n",array[i][j]);
-                }
             }
         }
+        return res;
     }
 
-    void copy(Matrix A){
-        for(int i=1;i<=A.rows;i++){
-            for(int j=1;j<=A.columns;j++){
-                double k;
-                k=A.get(i,j);
-                array[i-1][j-1]=k;
+    Matrix& operator*=(const Matrix& B) {
+        *this = *this * B;
+        return *this;
+    }
+
+    Matrix power(long long e) const {
+        assert(R == C);
+        Matrix base = *this;
+        Matrix ans = identity(R);
+        while (e > 0) {
+            if (e & 1) ans *= base;
+            base *= base;
+            e >>= 1;
+        }
+        return ans;
+    }
+
+    Matrix transpose() const {
+        Matrix res(C, R);
+        for (int i = 0; i < R; i++) {
+            for (int j = 0; j < C; j++) {
+                res(j, i) = (*this)(i, j);
             }
         }
+        return res;
     }
 
-    void scalarproduct(double k){
-        for(int i=1;i<=rows;i++){
-            for(int j=1;j<=columns;j++){
-                array[i-1][j-1]=k*array[i-1][j-1];
+    struct LUResult {
+        Matrix L;
+        Matrix U;
+        vector<int> p;
+        int swaps;
+    };
+
+    LUResult lu() const {
+        assert(R == C);
+        int n = R;
+        Matrix U = *this;
+        Matrix L = identity(n);
+        vector<int> p(n);
+        iota(p.begin(), p.end(), 0);
+        int swaps = 0;
+        for (int col = 0; col < n; col++) {
+            int pivot = col;
+            for (int row = col; row < n; row++) {
+                if (abs(U(row, col)) > abs(U(pivot, col))) pivot = row;
+            }
+            if (U(pivot, col) == T()) throw invalid_argument("Matrix is singular");
+            if (pivot != col) {
+                for (int j = 0; j < n; j++) swap(U(pivot, j), U(col, j));
+                for (int j = 0; j < col; j++) swap(L(pivot, j), L(col, j));
+                swap(p[pivot], p[col]);
+                swaps++;
+            }
+            for (int row = col + 1; row < n; row++) {
+                T factor = U(row, col) / U(col, col);
+                L(row, col) = factor;
+                for (int j = col; j < n; j++) U(row, j) -= factor * U(col, j);
             }
         }
+        return {L, U, p, swaps};
     }
 
-    void reducedrowhelp(int t){
-        for(int i=t;i<rows;i++){
-            double tt=array[i][t-1];
-            for(int j=t;j<=columns;j++){
-                if(array[t-1][t-1]==0){
-                    continue;
-                }
-                else{
-                    double k;
-                    k=((array[t-1][j-1])/array[t-1][t-1]);
-                    array[i][j-1]=array[i][j-1]-(k*tt);
-                }
-                
+    vector<T> solveLU(const vector<T>& b) const {
+        assert(R == C);
+        assert((int)b.size() == R);
+        int n = R;
+        LUResult res = lu();
+        vector<T> pb(n);
+        for (int i = 0; i < n; i++) pb[i] = b[res.p[i]];
+        vector<T> y(n);
+        for (int i = 0; i < n; i++) {
+            T sum = pb[i];
+            for (int j = 0; j < i; j++) sum -= res.L(i, j) * y[j];
+            y[i] = sum;
+        }
+        vector<T> x(n);
+        for (int i = n - 1; i >= 0; i--) {
+            T sum = y[i];
+            for (int j = i + 1; j < n; j++) sum -= res.U(i, j) * x[j];
+            x[i] = sum / res.U(i, i);
+        }
+        return x;
+    }
+
+    T determinantLU() const {
+        assert(R == C);
+        LUResult res = lu();
+        T det = (res.swaps % 2 ? -1 : 1);
+        for (int i = 0; i < R; i++) det *= res.U(i, i);
+        return det;
+    }
+
+    Matrix inverseLU() const {
+        assert(R == C);
+        int n = R;
+        Matrix inv(n, n);
+        LUResult res = lu();
+        for (int col = 0; col < n; col++) {
+            vector<T> b(n, 0);
+            b[col] = 1;
+            vector<T> pb(n);
+            for (int i = 0; i < n; i++) pb[i] = b[res.p[i]];
+            vector<T> y(n);
+            for (int i = 0; i < n; i++) {
+                T sum = pb[i];
+                for (int j = 0; j < i; j++) sum -= res.L(i, j) * y[j];
+                y[i] = sum;
             }
+            vector<T> x(n);
+            for (int i = n - 1; i >= 0; i--) {
+                T sum = y[i];
+                for (int j = i + 1; j < n; j++) sum -= res.U(i, j) * x[j];
+                x[i] = sum / res.U(i, i);
+            }
+            for (int row = 0; row < n; row++) inv(row, col) = x[row];
         }
+        return inv;
     }
 
-    void reducedrowechelon(){
-        for(int i=1;i<rows;i++){
-            reducedrowhelp(i);
+    friend ostream& operator<<(ostream& os, const Matrix& M) {
+        for (int i = 0; i < M.R; i++) {
+            for (int j = 0; j < M.C; j++) {
+                os << M(i, j) << " ";
+            }
+            os << '\n';
         }
+        return os;
     }
-
-    void helpcramers(Matrix R,int col){
-        int j=col;
-        for(int i=1;i<=rows;i++){
-            double k;
-            k=R.get(i,1);
-            array[i-1][j-1]=k;
-        }
-    }
-
-    
 };
-
-double determinent(Matrix A){
-    A.reducedrowechelon();
-    double product;
-    product=1;
-    for(int i=1;i<=A.rows;i++){
-        product=product*A.get(i,i);
-    }
-    if(product==product){
-        return product;
-    }
-    else{
-        return 0.0;
-    }
-   
-}
 
 

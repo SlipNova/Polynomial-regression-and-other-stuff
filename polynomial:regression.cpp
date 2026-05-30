@@ -1,129 +1,65 @@
-
 #include <iostream>
 #include <fstream>
 #include <string>
-#include "Matrix.cpp"
+#include <vector>
 #include <cmath>
-#include <algorithm>
+#include "Matrix.cpp"
 
 using namespace std;
 
-double summe(int power,double xcoord[],double ycoord[],int len){
-    double sum;
-    sum=0;
-    for(int i=0;i<len;i++){
-        sum=sum+pow(xcoord[i],power)*ycoord[i];
+double summ(int power, const vector<double>& x) {
+    double sum = 0;
+    for (int i = 0; i < x.size(); i++) {
+        sum += pow(x[i], power);
     }
     return sum;
 }
 
-double summ(int power,double array[],int len){
-    double sum;
-    sum=0;
-    for(int i=0;i<len;i++){
-        sum=sum+pow(array[i],power);
+double summe(int power, const vector<double>& x, const vector<double>& y) {
+    double sum = 0;
+    for (int i = 0; i < x.size(); i++) {
+        sum += pow(x[i], power) * y[i];
     }
     return sum;
 }
 
-int main(){
-    int n;
-    cout<<endl;
-    cout<<"Enter total count of point: ";
-    cin>>n;
-    
-    int maxxx;
-    cout<<"Enter the maxdeg(p(x)): ";
-    cin>>maxxx;
-
-    double xcoord [n];
-    double ycoord [n];
+int main() {
+    int pointCount;
+    cout << "Enter total count of point: ";
+    cin >> pointCount;
+    int degree;
+    cout << "Enter the maxdeg(p(x)): ";
+    cin >> degree;
+    vector<double> xcoord(pointCount);
+    vector<double> ycoord(pointCount);
     string str;
-    cout<<"Enter the name of txt file: ";
-    cin>>str;
-
-    std::ifstream input(str);
-    for (int i=0;i<n;i++) {
-        input>>xcoord[i]>>ycoord[i];
+    cout << "Enter the name of txt file: ";
+    cin >> str;
+    ifstream input(str);
+    for (int i = 0; i < pointCount; i++) {
+        input >> xcoord[i] >> ycoord[i];
     }
-
-    double arr[n+2];
-    int tt;
-    tt=1;
-    for(int i=1;i<=n+1;i++){
-        arr[i]=summ(tt,xcoord,n);
-        tt++;
-        //cout<<arr[i]<<" ";
-    }
-
-    int len=maxxx+1;
-    Matrix M(len,len);
-    for(int i=1;i<=len;i++){
-        for(int j=1;j<=len;j++){
-            int mm;
-            mm=i+j-2;
-            M.set(i,j,arr[mm]);
+    int len = degree + 1;
+    Matrix<double> M(len, len);
+    vector<double> N(len);
+    for (int i = 0; i < len; i++) {
+        for (int j = 0; j < len; j++) {
+            M(i, j) = summ(i + j, xcoord);
         }
     }
-    M.set(1,1,n);
-    //M.print();
-
-    Matrix CM(len,len);
-    CM.copy(M);
-    //Matrix H(len,len);
-    //H.copy(CM);
-    //cout<<determinent(CM)<<"t"<<endl;
-
-    double anotherarr[n+2];
-    tt=0;
-    for(int i=1;i<=len;i++){
-        anotherarr[i]=summe(tt,xcoord,ycoord,n);
-        tt++;
+    for (int i = 0; i < len; i++) {
+        N[i] = summe(i, xcoord, ycoord);
     }
-
-    Matrix N(len,1);
-    for(int i=0;i<len;i++){
-        N.set(i+1,1,anotherarr[i+1]);
+    cout << "\nMatrix M:\n";
+    cout << M;
+    cout << "\nMatrix N:\n";
+    for (double v : N) {
+        cout << v << '\n';
     }
-
-    //test printting::::
-    cout<<endl;
-    cout<<"Matrix M:"<<endl;
-    M.print();
-    cout<<endl;
-    cout<<"Matrix N:"<<endl;
-    N.print();
-    cout<<endl;
-
-    double sol[len];//length of say 5
-    //cout<<determinent(M)<<endl;
-
-    for(int i=1;i<=len;i++){
-        M.helpcramers(N,i);
-        sol[i-1]=determinent(M);
-        //cout<<determinent(M)<<"  ";
-        M.copy(CM);
+    vector<double> coeff = M.solveLU(N);
+    cout << "\nSolution Coefficients:\n";
+    for (int i = 0; i < coeff.size(); i++) {
+        cout << "a" << i << " = " << coeff[i] << '\n';
     }
-    sol[len]=determinent(CM);
-
-    /*cout<<determinent(CM)<<endl;
-      cout<<determinent(H);
-      M.print();
-      for(int i=0;i<len+1;i++){
-        cout<<sol[i]<<" ";
-    }
-    */
-
-    Matrix Coeff(len,1);
-    for(int i=1;i<=len;i++){
-        double b;
-        b=sol[i-1]/sol[len];
-        Coeff.set(i,1,b);
-    }
-    cout<<"Solution Coeff Matrix"<<endl;
-    Coeff.print();
-    cout<<endl;
-
     return 0;
 }
-
